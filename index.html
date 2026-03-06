@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang='es'>
+
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Registro Chatbot | Asistente Virtual</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --bot-bubble: #f1f5f9;
+            --user-bubble: #4f46e5;
+            --user-text: #ffffff;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 450px;
+            height: 600px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            margin: 20px;
+        }
+
+        /* Header */
+        .chat-header {
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .bot-avatar {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .header-info h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .header-info p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        /* Message Area */
+        #chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .bot-msg {
+            align-self: flex-start;
+            background: var(--bot-bubble);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+        }
+
+        .user-msg {
+            align-self: flex-end;
+            background: var(--user-bubble);
+            color: var(--user-text);
+            border-bottom-right-radius: 2px;
+        }
+
+        /* Input Area */
+        .chat-input-area {
+            padding: 20px;
+            background: #fff;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            border: 1px solid #e2e8f0;
+            padding: 12px 16px;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        button:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* Custom Scrollbar */
+        #chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+
+        /* Summary styling */
+        .summary-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .summary-item {
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .summary-value {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class='chat-container'>
+        <div class='chat-header'>
+            <div class='bot-avatar'>🤖</div>
+            <div class='header-info'>
+                <h2>Asistente de Registro</h2>
+                <p>En línea • Respondemos al instante</p>
+            </div>
+        </div>
+
+        <div id='chat-messages'>
+            <!-- Los mensajes aparecerán aquí -->
+        </div>
+
+        <div class='chat-input-area'>
+            <input type='text' id='user-input' placeholder='Escribe tu respuesta...' autocomplete='off'>
+            <button id='send-btn'>Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chat-messages');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Estado del registro
+        let currentStep = 0;
+        const userData = {
+            nombre: '',
+            documento: '',
+            departamento: '',
+            ciudad: '',
+            email: '',
+            telefono: '',
+            direccion: ''
+        };
+
+        const questions = [
+            'Hola! 👋 Soy tu asistente de registro. Para comenzar, ¿cuál es tu **nombre completo**?',
+            '¡Mucho gusto! Ahora, ¿podrías indicarme tu **número de documento** de identificación?',
+            'Entendido. ¿En qué **departamento** resides?',
+            '¿Y en qué **ciudad** de ese departamento te encuentras?',
+            '¡Genial! Por favor, bríndame tu **correo electrónico**.',
+            'Casi terminamos. ¿Cuál es tu **número de teléfono**?',
+            'Finalmente, ¿cuál es tu **dirección de residencia**?'
+        ];
+
+        // Función para agregar mensaje
+        function addMessage(text, isBot = true) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${isBot ? 'bot-msg' : 'user-msg'}`;
+
+            // Reemplazar markdown básico para negrita
+            const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            msgDiv.innerHTML = formattedText;
+
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Función para procesar respuesta
+        function handleResponse() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // Mostrar respuesta del usuario
+            addMessage(text, false);
+            userInput.value = '';
+
+            // Guardar dato
+            const stepKeys = ['nombre', 'documento', 'departamento', 'ciudad', 'email', 'telefono', 'direccion'];
+            userData[stepKeys[currentStep]] = text;
+
+            currentStep++;
+
+            // Pequeño delay para simular pensamiento del bot
+            setTimeout(() => {
+                if (currentStep < questions.length) {
+                    addMessage(questions[currentStep]);
+                } else {
+                    showSummary();
+                }
+            }, 600);
+        }
+
+        // Mostrar resumen final
+        function showSummary() {
+            addMessage('¡Perfecto! Hemos recolectado todos tus datos. Aquí tienes un resumen de tu registro:');
+
+            const summaryDiv = document.createElement('div');
+            summaryDiv.className = 'message bot-msg';
+
+            let summaryHTML = '<div class=\"summary-card\">';
+            const labels = {
+                nombre: 'Nombre',
+                documento: 'ID',
+                departamento: 'Depto.',
+                ciudad: 'Ciudad',
+                email: 'Correo',
+                telefono: 'Teléfono',
+                direccion: 'Dirección'
+            };
+
+            for (const key in userData) {
+                summaryHTML += `
+                    <div class=\"summary-item\">
+                        <span class=\"summary-label\">${labels[key]}:</span>
+                        <span class=\"summary-value\">${userData[key]}</span>
+                    </div>
+                `;
+            }
+            summaryHTML += '</div>';
+
+            summaryDiv.innerHTML = summaryHTML;
+            chatMessages.appendChild(summaryDiv);
+            addMessage('Tu registro ha sido guardado exitosamente en nuestra base de datos (simulada). ¡Que tengas un gran día! 🚀');
+
+            // Desactivar input
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            userInput.placeholder = 'Registro completado';
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Listeners
+        sendBtn.addEventListener('click', handleResponse);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleResponse();
+        });
+
+        // Iniciar chat
+        window.onload = () => {
+            setTimeout(() => {
+                addMessage(questions[0]);
+            }, 500);
+        };
+    </script>
+</body>
+
+</html>
